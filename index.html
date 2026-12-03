@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartLearn – ระบบการเรียนรู้แบบอัจฉริยะเพื่อส่งเสริมการเรียนรู้ด้วยตนเอง</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Flip Card Styles */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200 font-sans antialiased selection:bg-primary-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Modal Container (Replaces alert/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 dark:border-slate-700 transform transition-all">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modal-icon" class="w-10 h-10 rounded-full flex items-center justify-center text-xl"></div>
+                <h3 id="modal-title" class="text-lg font-bold">ยืนยันการทำรายการ</h3>
+            </div>
+            <p id="modal-message" class="text-slate-600 dark:text-slate-300 text-sm mb-6 leading-relaxed"></p>
+            <div id="modal-actions" class="flex justify-end gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <button id="mobile-menu-btn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-primary-50 dark:hover:bg-slate-600">
+                <i class="ph ph-list text-xl"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-primary-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    <i class="ph-fill ph-brain text-lg"></i>
+                </div>
+                <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-primary-600 to-blue-600 dark:from-primary-400 dark:to-blue-400 bg-clip-text text-transparent">SmartLearn</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 flex items-center gap-1">
+                <i class="ph-fill ph-fire text-amber-500"></i> <span id="mobile-streak">0</span>
+            </span>
+            <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                <i class="ph ph-moon dark:hidden text-lg"></i>
+                <i class="ph ph-sun hidden dark:inline text-lg text-amber-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar Overlay for Mobile -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0">
+            <div>
+                <!-- Brand Logo -->
+                <div class="p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-700/70">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-primary-500/20">
+                            <i class="ph-fill ph-brain text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-xl tracking-tight text-slate-900 dark:text-white">SmartLearn</h1>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Active & Adaptive Learning</p>
+                        </div>
+                    </div>
+                    <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                        <i class="ph ph-x text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- User Level & XP Card in Sidebar -->
+                <div class="p-4 mx-4 mt-4 rounded-2xl bg-gradient-to-br from-primary-50 to-blue-50 dark:from-slate-700/60 dark:to-slate-700/30 border border-primary-100 dark:border-slate-600">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span id="sidebar-level-badge" class="px-2.5 py-0.5 text-xs font-bold rounded-lg bg-primary-600 text-white shadow-xs">LV. 1</span>
+                            <span id="sidebar-rank-title" class="text-xs font-semibold text-slate-700 dark:text-slate-200">ผู้เริ่มต้นใฝ่รู้</span>
+                        </div>
+                        <span class="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1" title="เรียนต่อเนื่อง (Streak)">
+                            <i class="ph-fill ph-fire text-base"></i> <span id="sidebar-streak">0</span> วัน
+                        </span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2 mb-1.5 overflow-hidden">
+                        <div id="sidebar-xp-bar" class="bg-gradient-to-r from-primary-500 to-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span><span id="sidebar-xp">0</span> XP</span>
+                        <span>ถัดไป: <span id="sidebar-next-xp">100</span> XP</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="p-4 space-y-1.5 overflow-y-auto max-h-[calc(100vh-280px)]">
+                    <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                        <i class="ph ph-squares-four text-xl"></i>
+                        <span>แดชบอร์ดภาพรวม</span>
+                    </button>
+                    <button onclick="navigate('lessons')" data-nav="lessons" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                        <div class="flex items-center gap-3">
+                            <i class="ph ph-book-open-text text-xl"></i>
+                            <span>คลังบทเรียนอัจฉริยะ</span>
+                        </div>
+                        <span id="nav-lesson-badge" class="text-xs px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300 font-semibold">0/0</span>
+                    </button>
+                    <button onclick="navigate('quiz')" data-nav="quiz" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                        <i class="ph ph-exam text-xl"></i>
+                        <span>แบบทดสอบ & Active Recall</span>
+                    </button>
+                    <button onclick="navigate('flashcards')" data-nav="flashcards" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                        <div class="flex items-center gap-3">
+                            <i class="ph ph-cards text-xl"></i>
+                            <span>ทบทวนความจำ (SRS)</span>
+                        </div>
+                        <span id="nav-due-badge" class="text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 font-semibold hidden">0</span>
+                    </button>
+                    <button onclick="navigate('analytics')" data-nav="analytics" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                        <i class="ph ph-chart-line-up text-xl"></i>
+                        <span>วิเคราะห์ผลการเรียน</span>
+                    </button>
+                    <button onclick="navigate('gamification')" data-nav="gamification" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                        <i class="ph ph-trophy text-xl"></i>
+                        <span>ภารกิจ & เหรียญรางวัล</span>
+                    </button>
+                    <div class="pt-2 mt-2 border-t border-slate-100 dark:border-slate-700/70">
+                        <button onclick="navigate('docs')" data-nav="docs" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                            <i class="ph ph-file-doc text-xl"></i>
+                            <span>เอกสารโครงการ & คู่มือ</span>
+                        </button>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Bottom Controls -->
+            <div class="p-4 border-t border-slate-100 dark:border-slate-700/70 space-y-2">
+                <div class="flex items-center justify-between px-2 py-1">
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">โหมดแสดงผล</span>
+                    <button onclick="toggleTheme()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+                        <i class="ph ph-moon dark:hidden"></i>
+                        <span class="dark:hidden">โหมดมืด</span>
+                        <i class="ph ph-sun hidden dark:inline text-amber-400"></i>
+                        <span class="hidden dark:inline">โหมดสว่าง</span>
+                    </button>
+                </div>
+                <button onclick="confirmResetData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-800 transition">
+                    <i class="ph ph-arrow-counter-clockwise text-sm"></i>
+                    <span>รีเซ็ตข้อมูลตัวอย่างเริ่มต้น</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+            
+            <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+            <section id="view-dashboard" class="view-section fade-in space-y-6">
+                <!-- Welcome Banner -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary-600 via-blue-600 to-indigo-600 p-6 sm:p-8 text-white shadow-lg">
+                    <div class="relative z-10 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-medium mb-3">
+                            <i class="ph-fill ph-sparkle text-amber-300"></i> ระบบเรียนรู้แบบ Active & Spaced Repetition
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-bold mb-2">สวัสดี, ผู้เรียนคนเก่ง! พร้อมพัฒนาตัวเองหรือยัง?</h2>
+                        <p class="text-blue-100 text-sm sm:text-base mb-5">การทบทวนวันละนิดอย่างสม่ำเสมอ ช่วยสร้างความจำระยะยาวได้ดีกว่าการอ่านรวดเดียวก่อนสอบถึง 3 เท่า</p>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="navigate('lessons')" class="px-5 py-2.5 rounded-xl bg-white text-primary-700 font-semibold text-sm hover:bg-blue-50 transition shadow-sm flex items-center gap-2">
+                                <i class="ph-bold ph-play"></i> เรียนบทเรียนต่อ
+                            </button>
+                            <button onclick="navigate('flashcards')" class="px-5 py-2.5 rounded-xl bg-primary-700/60 hover:bg-primary-700/80 text-white border border-white/20 font-semibold text-sm transition flex items-center gap-2">
+                                <i class="ph-bold ph-cards"></i> ทบทวน Flashcards (<span id="dash-due-count">0</span>)
+                            </button>
+                        </div>
+                    </div>
+                    <i class="ph-duotone ph-graduation-cap text-[180px] text-white/10 absolute -right-6 -bottom-8 pointer-events-none"></i>
+                </div>
+
+                <!-- Key Metrics Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">บทเรียนที่สำเร็จ</span>
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i class="ph-fill ph-book-bookmark text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <h3 id="stat-lessons" class="text-2xl font-bold">0 / 0</h3>
+                            <span id="stat-lessons-pct" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">0%</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">เนื้อหาสั้น กระชับ เข้าใจง่าย</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">คะแนนเฉลี่ยแบบทดสอบ</span>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <i class="ph-fill ph-check-circle text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <h3 id="stat-avg-score" class="text-2xl font-bold">0%</h3>
+                            <span id="stat-quiz-count" class="text-xs text-slate-400">(ทำแล้ว 0 ครั้ง)</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">ประเมินผลด้วย Active Recall</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">เวลาเรียนรู้สะสม</span>
+                            <div class="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                                <i class="ph-fill ph-clock text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <h3 id="stat-study-time" class="text-2xl font-bold">0 นาที</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">บันทึกอัตโนมัติระหว่างเรียน</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">ความจำระยะยาว (Cards)</span>
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                                <i class="ph-fill ph-brain text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <h3 id="stat-mastered-cards" class="text-2xl font-bold">0 / 0</h3>
+                            <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">จำได้แม่นยำ</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">ระบบ Spaced Repetition</p>
+                    </div>
+                </div>
+
+                <!-- Charts & Daily Quests Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Progress Chart -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-base">ความก้าวหน้าการเรียนรู้รายสัปดาห์</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">แสดงจำนวนนาทีที่ใช้เรียนและทบทวนในแต่ละวัน</p>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">7 วันล่าสุด</span>
+                        </div>
+                        <div class="h-64 w-full">
+                            <canvas id="dashboardProgressChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Daily Quests Summary -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-base flex items-center gap-2">
+                                    <i class="ph-fill ph-target text-rose-500 text-xl"></i> ภารกิจประจำวัน
+                                </h3>
+                                <button onclick="navigate('gamification')" class="text-xs text-primary-600 dark:text-primary-400 hover:underline font-medium">ดูทั้งหมด</button>
+                            </div>
+                            <div id="dash-quests-list" class="space-y-3">
+                                <!-- Injected via JS -->
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <span>ทำภารกิจครบเพื่อรับโบนัส XP!</span>
+                            <span id="dash-quest-summary" class="font-bold text-primary-600 dark:text-primary-400">0/3 สำเร็จ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommended Review Alert -->
+                <div id="dash-recommendation-box" class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="ph-fill ph-lightbulb text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm text-amber-900 dark:text-amber-200">คำแนะนำอัจฉริยะสำหรับคุณ</h4>
+                            <p id="dash-recommendation-text" class="text-xs sm:text-sm text-amber-800 dark:text-amber-300/90 mt-0.5">กำลังวิเคราะห์ข้อมูลการเรียนของคุณ...</p>
+                        </div>
+                    </div>
+                    <button id="dash-recommendation-btn" onclick="navigate('flashcards')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition">
+                        เริ่มทบทวนทันที
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== 2. LESSONS VIEW ==================== -->
+            <section id="view-lessons" class="view-section hidden fade-in space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold">คลังบทเรียนอัจฉริยะ (Micro-Learning)</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">บทเรียนขนาดสั้น แบ่งตามหมวดหมู่ พร้อมตัวอย่างและคำถามกระตุ้นความคิด</p>
+                    </div>
+                    <!-- Category Filter -->
+                    <div id="lesson-categories" class="flex flex-wrap gap-2">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Lesson List Grid -->
+                <div id="lessons-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Injected via JS -->
+                </div>
+
+                <!-- Lesson Reader Modal / Drawer View -->
+                <div id="lesson-reader" class="hidden bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-6 sm:p-8 shadow-lg space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4">
+                        <button onclick="closeLessonReader()" class="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-primary-600">
+                            <i class="ph-bold ph-arrow-left"></i> กลับไปหน้ารวมบทเรียน
+                        </button>
+                        <span id="reader-category" class="px-3 py-1 rounded-full text-xs font-semibold bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">หมวดหมู่</span>
+                    </div>
+
+                    <div class="max-w-3xl mx-auto space-y-6">
+                        <div>
+                            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mb-2">
+                                <span class="flex items-center gap-1"><i class="ph ph-clock"></i> ใช้เวลาอ่านประมาณ <span id="reader-duration">5</span> นาที</span>
+                                <span>•</span>
+                                <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium"><i class="ph-fill ph-star"></i> +30 XP เมื่อเรียนจบ</span>
+                            </div>
+                            <h1 id="reader-title" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">ชื่อบทเรียน</h1>
+                        </div>
+
+                        <!-- Visual Illustration Banner -->
+                        <div id="reader-illustration" class="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-50 to-indigo-50 dark:from-slate-700 dark:to-slate-800 border border-primary-100 dark:border-slate-600 p-6 flex flex-col items-center justify-center text-center">
+                            <!-- SVG / Visual Content injected via JS -->
+                        </div>
+
+                        <!-- Lesson Content -->
+                        <div id="reader-content" class="prose dark:prose-invert max-w-none text-slate-700 dark:text-slate-200 space-y-4 leading-relaxed text-base">
+                            <!-- Content injected via JS -->
+                        </div>
+
+                        <!-- Example Box -->
+                        <div class="bg-blue-50/80 dark:bg-slate-700/50 border-l-4 border-primary-500 rounded-r-2xl p-5">
+                            <h4 class="font-bold text-sm text-primary-800 dark:text-primary-300 flex items-center gap-2 mb-2">
+                                <i class="ph-fill ph-sparkle"></i> ตัวอย่างการประยุกต์ใช้จริง
+                            </h4>
+                            <p id="reader-example" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <!-- Active Learning Check-in Question -->
+                        <div class="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
+                            <h4 class="font-bold text-sm mb-2 flex items-center gap-2">
+                                <i class="ph-fill ph-chat-circle-dots text-primary-500"></i> Active Learning: ทบทวนความเข้าใจสั้นๆ
+                            </h4>
+                            <p id="reader-reflection-q" class="text-sm text-slate-600 dark:text-slate-300 mb-3"></p>
+                            <textarea id="reader-note" rows="2" placeholder="พิมพ์สรุปใจความสำคัญด้วยภาษาของคุณเอง (ไม่บังคับ แต่ช่วยให้จำได้ดีขึ้น)..." class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm focus:ring-2 focus:ring-primary-500 outline-hidden"></textarea>
+                        </div>
+
+                        <!-- Action Footer -->
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+                            <button id="btn-complete-lesson" onclick="markLessonComplete()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-check-circle text-lg"></i> ทำเครื่องหมายว่าเรียนจบแล้ว (+30 XP)
+                            </button>
+                            <button onclick="goToRelatedQuiz()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 hover:bg-primary-100 font-semibold text-sm transition flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-exam"></i> ทำแบบทดสอบบทนี้เลย
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 3. QUIZ VIEW ==================== -->
+            <section id="view-quiz" class="view-section hidden fade-in space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold">แบบทดสอบอัจฉริยะ (Active Recall)</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">ดึงความรู้จากความทรงจำ ตรวจคำตอบทันที พร้อมคำอธิบายเหตุผลอย่างละเอียด</p>
+                    </div>
+                </div>
+
+                <!-- Quiz Selection Screen -->
+                <div id="quiz-selector" class="space-y-6">
+                    <div id="quiz-topics-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <!-- Quiz History Table -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 shadow-xs">
+                        <h3 class="font-bold text-base mb-4 flex items-center gap-2">
+                            <i class="ph-fill ph-clock-counter-clockwise text-primary-500"></i> ประวัติการทำแบบทดสอบล่าสุด
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                                        <th class="pb-3 font-medium">หัวข้อแบบทดสอบ</th>
+                                        <th class="pb-3 font-medium">วันที่ทำ</th>
+                                        <th class="pb-3 font-medium">คะแนนที่ได้</th>
+                                        <th class="pb-3 font-medium">ระดับผลลัพธ์</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="quiz-history-body" class="text-sm divide-y divide-slate-100 dark:divide-slate-700/60">
+                                    <!-- Injected via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Quiz Runner -->
+                <div id="quiz-runner" class="hidden max-w-3xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-6 sm:p-8 shadow-lg space-y-6">
+                    <div class="flex items-center justify-between">
+                        <span id="quiz-running-topic" class="text-xs font-bold px-3 py-1 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">หมวดหมู่</span>
+                        <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">ข้อที่ <span id="quiz-q-current" class="text-primary-600 dark:text-primary-400">1</span> / <span id="quiz-q-total">5</span></span>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="bg-primary-500 h-2 transition-all duration-300" style="width: 20%"></div>
+                    </div>
+
+                    <!-- Question Text -->
+                    <div class="py-2">
+                        <h3 id="quiz-question-text" class="text-lg sm:text-xl font-bold leading-relaxed">คำถาม...</h3>
+                    </div>
+
+                    <!-- 4 Choices -->
+                    <div id="quiz-options-list" class="space-y-3">
+                        <!-- Injected via JS -->
+                    </div>
+
+                    <!-- Immediate Feedback & Explanation Box -->
+                    <div id="quiz-feedback-box" class="hidden rounded-2xl p-5 border transition-all">
+                        <div class="flex items-center gap-2 font-bold text-base mb-1.5" id="quiz-feedback-header"></div>
+                        <p id="quiz-feedback-explanation" class="text-sm leading-relaxed"></p>
+                    </div>
+
+                    <!-- Next Button -->
+                    <div class="flex justify-between items-center pt-4 border-t border-slate-100 dark:border-slate-700">
+                        <button onclick="quitQuiz()" class="text-xs text-slate-500 hover:text-rose-500 font-medium">ยกเลิกการทำแบบทดสอบ</button>
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm transition flex items-center gap-2">
+                            <span>ข้อถัดไป</span> <i class="ph-bold ph-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quiz Summary Screen -->
+                <div id="quiz-summary" class="hidden max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-8 text-center shadow-lg space-y-6">
+                    <div id="quiz-summary-icon" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center text-4xl bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
+                        <i class="ph-fill ph-trophy"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold mb-1">สรุปผลการทำแบบทดสอบ</h3>
+                        <p id="quiz-summary-topic" class="text-sm text-slate-500 dark:text-slate-400">หัวข้อ...</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 max-w-md mx-auto bg-slate-50 dark:bg-slate-700/40 p-4 rounded-2xl">
+                        <div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">คะแนนที่ได้</span>
+                            <span id="quiz-summary-score" class="text-xl font-bold text-primary-600 dark:text-primary-400">0/0</span>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">คิดเป็นร้อยละ</span>
+                            <span id="quiz-summary-pct" class="text-xl font-bold text-emerald-600 dark:text-emerald-400">0%</span>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">XP ที่ได้รับ</span>
+                            <span id="quiz-summary-xp" class="text-xl font-bold text-amber-500">+0 XP</span>
+                        </div>
+                    </div>
+                    <p id="quiz-summary-advice" class="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto"></p>
+                    <div class="flex flex-wrap justify-center gap-3 pt-2">
+                        <button onclick="resetQuizUI()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 font-semibold text-sm transition">
+                            เลือกแบบทดสอบอื่น
+                        </button>
+                        <button onclick="navigate('analytics')" class="px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm transition">
+                            ดูการวิเคราะห์จุดอ่อน-จุดแข็ง
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 4. FLASHCARDS / SPACED REPETITION VIEW ==================== -->
+            <section id="view-flashcards" class="view-section hidden fade-in space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold">ระบบทบทวนความจำ (Spaced Repetition)</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">ทบทวนด้วย Flashcards และจัดตารางทบทวนซ้ำอัตโนมัติตามระดับความจำของคุณ</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="setFlashcardFilter('due')" id="fc-filter-due" class="px-4 py-2 rounded-xl text-xs font-semibold bg-primary-600 text-white transition">
+                            ถึงกำหนดทบทวน (<span id="fc-due-badge">0</span>)
+                        </button>
+                        <button onclick="setFlashcardFilter('all')" id="fc-filter-all" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition">
+                            การ์ดทั้งหมด (<span id="fc-all-badge">0</span>)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SRS Status Summary -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 p-4 rounded-2xl text-center">
+                        <span class="text-xs font-medium text-emerald-700 dark:text-emerald-300 block">จำได้แม่นยำ (Mastered)</span>
+                        <span id="srs-count-easy" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</span>
+                    </div>
+                    <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4 rounded-2xl text-center">
+                        <span class="text-xs font-medium text-amber-700 dark:text-amber-300 block">ยังไม่แน่ใจ (Learning)</span>
+                        <span id="srs-count-medium" class="text-2xl font-bold text-amber-600 dark:text-amber-400">0</span>
+                    </div>
+                    <div class="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 p-4 rounded-2xl text-center">
+                        <span class="text-xs font-medium text-rose-700 dark:text-rose-300 block">จำไม่ได้ / ต้องทบทวน</span>
+                        <span id="srs-count-hard" class="text-2xl font-bold text-rose-600 dark:text-rose-400">0</span>
+                    </div>
+                </div>
+
+                <!-- Flashcard Interactive Stage -->
+                <div id="flashcard-stage" class="max-w-2xl mx-auto space-y-5">
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+                        <span id="fc-topic-label" class="font-semibold text-primary-600 dark:text-primary-400">หมวดหมู่</span>
+                        <span>การ์ดที่ <span id="fc-current-idx">1</span> จาก <span id="fc-total-idx">0</span></span>
+                    </div>
+
+                    <!-- 3D Flip Card -->
+                    <div onclick="flipFlashcard()" class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer select-none group">
+                        <div id="fc-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+                            <!-- Front -->
+                            <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-800 rounded-3xl border-2 border-slate-200 dark:border-slate-700 group-hover:border-primary-400 p-8 flex flex-col items-center justify-center text-center shadow-md">
+                                <span class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-3">คำถาม / แนวคิด (คลิกเพื่อพลิกดูคำตอบ)</span>
+                                <h3 id="fc-front-text" class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white leading-snug">คำถาม...</h3>
+                                <div class="mt-6 text-xs text-primary-500 flex items-center gap-1">
+                                    <i class="ph ph-arrows-clockwise"></i> แตะที่การ์ดเพื่อดูเฉลย
+                                </div>
+                            </div>
+                            <!-- Back -->
+                            <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-primary-50 to-blue-50 dark:from-slate-800 dark:to-slate-700 rounded-3xl border-2 border-primary-500 p-8 flex flex-col items-center justify-center text-center shadow-md">
+                                <span class="text-xs uppercase tracking-wider font-bold text-primary-600 dark:text-primary-400 mb-3">คำตอบ / คำอธิบาย</span>
+                                <p id="fc-back-text" class="text-base sm:text-lg font-medium text-slate-800 dark:text-slate-100 leading-relaxed">คำตอบ...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rating Buttons (Spaced Repetition Scheduling) -->
+                    <div id="fc-rating-controls" class="space-y-2">
+                        <p class="text-center text-xs text-slate-500 dark:text-slate-400">ประเมินความจำของคุณเพื่อจัดตารางทบทวนครั้งถัดไป:</p>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button onclick="rateFlashcard('hard')" class="p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 transition flex flex-col items-center">
+                                <span class="font-bold text-sm">จำไม่ได้</span>
+                                <span class="text-[11px] opacity-80">ทบทวนซ้ำทันที (10 นาที)</span>
+                            </button>
+                            <button onclick="rateFlashcard('medium')" class="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 transition flex flex-col items-center">
+                                <span class="font-bold text-sm">ยังไม่แน่ใจ</span>
+                                <span class="text-[11px] opacity-80">ทบทวนพรุ่งนี้ (1 วัน)</span>
+                            </button>
+                            <button onclick="rateFlashcard('easy')" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 transition flex flex-col items-center">
+                                <span class="font-bold text-sm">จำได้แม่น</span>
+                                <span class="text-[11px] opacity-80">ทบทวนอีก 4 วันข้างหน้า</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State when all due cards are reviewed -->
+                <div id="flashcard-empty" class="hidden max-w-lg mx-auto bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-8 text-center space-y-4">
+                    <div class="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-3xl">
+                        <i class="ph-fill ph-check-circle"></i>
+                    </div>
+                    <h3 class="text-xl font-bold">ยอดเยี่ยม! คุณทบทวนครบตามกำหนดแล้ว</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">สมองของคุณกำลังจัดเก็บข้อมูลเข้าสู่ความจำระยะยาว คุณสามารถเลือกดูการ์ดทั้งหมดเพื่อทบทวนล่วงหน้าได้</p>
+                    <button onclick="setFlashcardFilter('all')" class="px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold transition">
+                        ทบทวนการ์ดทั้งหมดอีกครั้ง
+                    </button>
+                </div>
+
+                <!-- SRS Schedule Table -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 shadow-xs">
+                    <h3 class="font-bold text-base mb-4">ตารางกำหนดการทบทวนรายหัวข้อ (Spaced Repetition Schedule)</h3>
+                    <div id="srs-schedule-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 5. LEARNING ANALYTICS VIEW ==================== -->
+            <section id="view-analytics" class="view-section hidden fade-in space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">การวิเคราะห์ผลการเรียน (Learning Analytics)</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">วิเคราะห์จุดแข็ง จุดที่ควรพัฒนา และแนวทางการเรียนรู้เฉพาะบุคคลจากข้อมูลจริงของคุณ</p>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Radar / Bar Chart by Topic -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <h3 class="font-bold text-base mb-1">ความแม่นยำแยกตามหมวดหมู่ความรู้</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">เปรียบเทียบคะแนนเฉลี่ยในแต่ละรายวิชา/หัวข้อ</p>
+                        <div class="h-72">
+                            <canvas id="analyticsTopicChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Score Trend Line Chart -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-xs">
+                        <h3 class="font-bold text-base mb-1">แนวโน้มคะแนนแบบทดสอบย้อนหลัง</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">ติดตามพัฒนาการคะแนนสอบจากอดีตถึงปัจจุบัน</p>
+                        <div class="h-72">
+                            <canvas id="analyticsTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strengths & Weaknesses Analysis -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Strengths -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-800/50 shadow-xs space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl">
+                                <i class="ph-fill ph-trend-up"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-base text-emerald-800 dark:text-emerald-300">หัวข้อที่ทำได้ดี (จุดแข็ง)</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">หัวข้อที่ได้คะแนนเฉลี่ย 75% ขึ้นไป</p>
+                            </div>
+                        </div>
+                        <div id="analytics-strengths" class="space-y-2.5">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Weaknesses -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-rose-200 dark:border-rose-800/50 shadow-xs space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl">
+                                <i class="ph-fill ph-warning-circle"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-base text-rose-800 dark:text-rose-300">หัวข้อที่ยังต้องปรับปรุง</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">หัวข้อที่ควรกลับไปทบทวนเพิ่มเติม</p>
+                            </div>
+                        </div>
+                        <div id="analytics-weaknesses" class="space-y-2.5">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Personalized Next Steps -->
+                <div class="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-800 dark:to-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-md">
+                    <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
+                        <i class="ph-fill ph-compass text-primary-400 text-2xl"></i> แผนการเรียนรู้แนะนำในขั้นต่อไป (Personalized Roadmap)
+                    </h3>
+                    <div id="analytics-roadmap" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 6. GAMIFICATION VIEW ==================== -->
+            <section id="view-gamification" class="view-section hidden fade-in space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">ระบบสร้างแรงจูงใจ (Gamification)</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">สะสมค่าประสบการณ์ อัปเลเวล รักษาสถิติ Streak และปลดล็อกเหรียญรางวัลความสำเร็จ</p>
+                </div>
+
+                <!-- Player Profile Banner -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex items-center gap-5">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-500 to-indigo-600 text-white flex flex-col items-center justify-center shadow-lg shrink-0">
+                            <span class="text-xs font-medium opacity-80">LEVEL</span>
+                            <span id="gami-level" class="text-3xl font-extrabold">1</span>
+                        </div>
+                        <div>
+                            <span id="gami-rank" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">ผู้เริ่มต้นใฝ่รู้</span>
+                            <h3 class="text-xl font-bold mt-2">คะแนนประสบการณ์รวม: <span id="gami-xp" class="text-primary-600 dark:text-primary-400">0</span> XP</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ต้องการอีก <span id="gami-xp-needed" class="font-bold">100</span> XP เพื่อเลื่อนสู่ระดับถัดไป</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-6 py-4 rounded-2xl">
+                        <i class="ph-fill ph-fire text-4xl text-amber-500"></i>
+                        <div>
+                            <span class="text-xs text-amber-800 dark:text-amber-300 font-medium block">สถิติเรียนต่อเนื่อง (Streak)</span>
+                            <span class="text-2xl font-extrabold text-amber-600 dark:text-amber-400"><span id="gami-streak">0</span> วันติดต่อกัน</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Quests Full Section -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 shadow-xs space-y-4">
+                    <h3 class="font-bold text-lg flex items-center gap-2">
+                        <i class="ph-fill ph-scroll text-primary-500"></i> ภารกิจประจำวัน (Daily Quests)
+                    </h3>
+                    <div id="gami-quests-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Badges / Achievements -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-6 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <i class="ph-fill ph-medal text-amber-500"></i> เหรียญรางวัลแห่งความสำเร็จ (Achievements)
+                        </h3>
+                        <span id="gami-badge-count" class="text-xs font-semibold text-slate-500">ปลดล็อกแล้ว 0/6</span>
+                    </div>
+                    <div id="gami-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 7. PROJECT DOCUMENTATION & GITHUB GUIDE VIEW ==================== -->
+            <section id="view-docs" class="view-section hidden fade-in space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold">เอกสารโครงการนวัตกรรม & คู่มือการใช้งาน</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">ข้อมูลเชิงวิชาการ การออกแบบระบบ README.md และคู่มือการติดตั้งบน GitHub Pages</p>
+                    </div>
+                    <button onclick="copyReadmeToClipboard()" class="px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold flex items-center gap-2 shrink-0 transition">
+                        <i class="ph-bold ph-copy"></i> คัดลอกไฟล์ README.md
+                    </button>
+                </div>
+
+                <!-- Academic & Innovation Framework Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 1. Problems Addressed -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
+                        <h3 class="font-bold text-base text-primary-600 dark:text-primary-400 flex items-center gap-2">
+                            <i class="ph-fill ph-target"></i> 1. ปัญหาที่นวัตกรรมต้องการแก้ไข
+                        </h3>
+                        <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-2 list-disc pl-5">
+                            <li><strong>อ่านแล้วจำไม่ได้ (Passive Reading):</strong> ผู้เรียนมักอ่านผ่านๆ โดยไม่ได้ดึงข้อมูลมาทดสอบความเข้าใจ</li>
+                            <li><strong>ขาดแรงจูงใจและความต่อเนื่อง:</strong> การเรียนด้วยตนเองมักน่าเบื่อและขาดเป้าหมายระยะสั้น</li>
+                            <li><strong>ไม่รู้จุดอ่อนของตนเอง:</strong> ขาดเครื่องมือวิเคราะห์ว่าหัวข้อใดที่ยังไม่เข้าใจอย่างแท้จริง</li>
+                            <li><strong>จัดการเวลาทบทวนไม่เป็นระบบ:</strong> ทบทวนกระจุกตัวก่อนสอบแทนการกระจายเวลาตามหลักเส้นโค้งการลืม (Forgetting Curve)</li>
+                        </ul>
+                    </div>
+
+                    <!-- 2. Educational Principles -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
+                        <h3 class="font-bold text-base text-primary-600 dark:text-primary-400 flex items-center gap-2">
+                            <i class="ph-fill ph-brain"></i> 2. หลักการทางการศึกษาที่นำมาใช้
+                        </h3>
+                        <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-2 list-disc pl-5">
+                            <li><strong>Active Learning & Micro-Learning:</strong> แบ่งเนื้อหาเป็นหน่วยย่อย กระตุ้นให้ผู้เรียนสรุปความคิดด้วยตนเอง</li>
+                            <li><strong>Active Recall (การระลึกได้เชิงรุก):</strong> ใช้แบบทดสอบปรนัยพร้อมคำอธิบายทันทีและ Flashcards เพื่อกระตุ้นสมองให้ดึงข้อมูล</li>
+                            <li><strong>Spaced Repetition (การทบทวนแบบเว้นระยะ):</strong> คำนวณระยะเวลาทบทวนซ้ำตามระดับความจำ (จำได้ / ไม่แน่ใจ / จำไม่ได้)</li>
+                            <li><strong>Gamification:</strong> ใช้ XP, Level, Streak และภารกิจประจำวัน เพื่อสร้าง Dopamine เชิงบวกในการเรียนรู้</li>
+                        </ul>
+                    </div>
+
+                    <!-- 3. Target Audience & Benefits -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
+                        <h3 class="font-bold text-base text-primary-600 dark:text-primary-400 flex items-center gap-2">
+                            <i class="ph-fill ph-users-three"></i> 3. กลุ่มเป้าหมายและประโยชน์ที่คาดว่าจะได้รับ
+                        </h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-300"><strong>กลุ่มเป้าหมาย:</strong> นักเรียนระดับมัธยมศึกษา นักศึกษาระดับอุดมศึกษา และผู้ที่ต้องการเรียนรู้ทักษะใหม่ด้วยตนเอง (Self-Directed Learners)</p>
+                        <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-5">
+                            <li>เพิ่มประสิทธิภาพการจดจำระยะยาวและลดเวลาการอ่านทบทวนซ้ำซ้อน</li>
+                            <li>ผู้เรียนเห็นพัฒนาการของตนเองเป็นรูปธรรมผ่านกราฟ Learning Analytics</li>
+                            <li>สร้างนิสัยรักการเรียนรู้ต่อเนื่อง (Lifelong Learning Habit)</li>
+                        </ul>
+                    </div>
+
+                    <!-- 4. Evaluation Methodology -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 space-y-3">
+                        <h3 class="font-bold text-base text-primary-600 dark:text-primary-400 flex items-center gap-2">
+                            <i class="ph-fill ph-chart-bar"></i> 4. วิธีประเมินประสิทธิภาพของนวัตกรรม
+                        </h3>
+                        <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-2 list-disc pl-5">
+                            <li><strong>เปรียบเทียบผลสัมฤทธิ์ (Pre-test / Post-test):</strong> วัดคะแนนเฉลี่ยก่อนและหลังการใช้ระบบทบทวน Spaced Repetition</li>
+                            <li><strong>อัตราการคงอยู่ของความรู้ (Retention Rate):</strong> ติดตามสัดส่วนการ์ดที่เปลี่ยนสถานะจาก "จำไม่ได้" เป็น "จำได้แม่น"</li>
+                            <li><strong>ดัชนีความสม่ำเสมอ (Engagement & Streak):</strong> วัดจำนวนวันใช้งานต่อเนื่องและอัตราการทำภารกิจประจำวันสำเร็จ</li>
+                            <li><strong>แบบประเมินความพึงพอใจ (SUS - System Usability Scale):</strong> ประเมินความง่ายในการใช้งานและประสบการณ์ UX/UI</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- GitHub Pages Deployment Guide & README.md Preview -->
+                <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-5">
+                    <h3 class="font-bold text-lg flex items-center gap-2">
+                        <i class="ph-fill ph-github-logo text-2xl"></i> คู่มือการนำเว็บไซต์ขึ้น GitHub Pages และไฟล์ README.md
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600">
+                            <span class="font-bold text-primary-600 dark:text-primary-400 block mb-1">ขั้นตอนที่ 1: สร้าง Repository</span>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">ล็อกอินเข้า GitHub กด New Repository ตั้งชื่อ เช่น <code>smartlearn-app</code> และเลือก Public</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600">
+                            <span class="font-bold text-primary-600 dark:text-primary-400 block mb-1">ขั้นตอนที่ 2: อัปโหลดไฟล์</span>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">อัปโหลดไฟล์นี้โดยตั้งชื่อว่า <code>index.html</code> (และไฟล์ <code>README.md</code>) ขึ้นสู่ Branch <code>main</code></p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600">
+                            <span class="font-bold text-primary-600 dark:text-primary-400 block mb-1">ขั้นตอนที่ 3: เปิดใช้งาน Pages</span>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">ไปที่เมนู <strong>Settings &gt; Pages</strong> เลือก Source เป็น <code>Deploy from a branch</code> เลือก <code>main</code> / <code>(root)</code> แล้วกด Save</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600">
+                            <span class="font-bold text-primary-600 dark:text-primary-400 block mb-1">ขั้นตอนที่ 4: เข้าใช้งานจริง</span>
+                            <p class="text-xs text-slate-600 dark:text-slate-300">รอประมาณ 1-2 นาที เว็บไซต์จะพร้อมใช้งานทันทีผ่านลิงก์ <code>https://username.github.io/smartlearn-app/</code></p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">ตัวอย่างเนื้อหาไฟล์ README.md</span>
+                        </div>
+                        <pre id="readme-content" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed font-mono"># SmartLearn – ระบบการเรียนรู้แบบอัจฉริยะเพื่อส่งเสริมการเรียนรู้ด้วยตนเอง
+
+## ภาพรวมโครงการ (Overview)
+SmartLearn เป็นเว็บแอปพลิเคชันนวัตกรรมทางการศึกษาที่ออกแบบมาเพื่อแก้ปัญหาการอ่านหนังสือแล้วจำไม่ได้ ขาดแรงจูงใจ และไม่ทราบจุดอ่อนของตนเอง โดยผสานหลักการทางจิตวิทยาการเรียนรู้สมัยใหม่ 4 ด้าน ได้แก่ **Active Learning**, **Active Recall**, **Spaced Repetition** และ **Gamification**
+
+## ฟีเจอร์หลัก (Key Features)
+1. **Dashboard ภาพรวม:** แสดงสถิติการเรียน เวลาสะสม ความก้าวหน้า และภารกิจประจำวัน
+2. **คลังบทเรียนอัจฉริยะ (Micro-Learning):** บทเรียนขนาดสั้น แบ่งหมวดหมู่ พร้อมภาพประกอบและคำถามทบทวน
+3. **ระบบแบบทดสอบ (Active Recall):** ข้อสอบปรนัย 4 ตัวเลือก ตรวจคำตอบทันทีพร้อมคำอธิบายเหตุผล
+4. **ระบบทบทวนความจำ (Spaced Repetition):** Flashcards 3 มิติ พร้อมอัลกอริทึมจัดตารางทบทวนตามระดับความเข้าใจ
+5. **Gamification:** ระบบสะสม XP, Level, Streak การเรียนต่อเนื่อง, ภารกิจประจำวัน และเหรียญรางวัล
+6. **Learning Analytics:** วิเคราะห์จุดแข็ง-จุดอ่อนรายวิชา และแนะนำแผนการเรียนด้วย Chart.js
+7. **Offline-First & Zero Backend:** บันทึกข้อมูลทั้งหมดลง LocalStorage ใช้งานได้ทันทีบน GitHub Pages
+
+## เทคโนโลยีที่ใช้ (Tech Stack)
+- HTML5, CSS3 (Tailwind CSS), Vanilla JavaScript (ES6+)
+- Chart.js สำหรับแสดงผลกราฟวิเคราะห์การเรียนรู้
+- Phosphor Icons & Google Fonts (Prompt / Inter)
+- LocalStorage API สำหรับจัดเก็บข้อมูลถาวรบนเบราว์เซอร์
+
+## วิธีติดตั้งและใช้งาน (Installation)
+1. ดาวน์โหลดไฟล์ `index.html`
+2. เปิดไฟล์ด้วยเว็บเบราว์เซอร์ใดก็ได้ หรืออัปโหลดขึ้น GitHub Repository และเปิดใช้งาน GitHub Pages ได้ทันที</pre>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // ==========================================
+        // 1. INITIAL MOCK DATA & CURRICULUM CONTENT
+        // ==========================================
+        const CURRICULUM_LESSONS = [
+            {
+                id: 'les-1',
+                category: 'เทคนิคการเรียนรู้',
+                title: 'ทำไมเราถึงลืมสิ่งที่อ่าน? รู้จักกับ Forgetting Curve',
+                duration: 4,
+                summary: 'เข้าใจกลไกการลืมของสมองมนุษย์ และวิธีเอาชนะเส้นโค้งการลืมด้วย Spaced Repetition',
+                visualIcon: 'ph-chart-line-down',
+                visualCaption: 'กราฟเส้นโค้งการลืมของ Ebbinghaus: หากไม่ทบทวน ความจำจะลดลงเหลือเพียง 30% ภายใน 24 ชั่วโมง',
+                content: `
+                    <p><strong>Hermann Ebbinghaus</strong> นักจิตวิทยาชาวเยอรมัน ค้นพบว่าสมองของมนุษย์จะลืมข้อมูลใหม่ๆ อย่างรวดเร็วภายใน 24 ชั่วโมงแรก หากไม่มีการทบทวนซ้ำ เราอาจสูญเสียความรู้ไปถึง 70%</p>
+                    <p>ทางแก้ไม่ใช่การอ่านซ้ำรวดเดียว 10 รอบในวันเดียว (Cramming) แต่คือ <strong>การทบทวนแบบเว้นระยะ (Spaced Repetition)</strong> เช่น ทบทวนวันที่ 1, วันที่ 3, วันที่ 7 และวันที่ 14 ซึ่งจะช่วยให้เส้นประสาทสร้างความเชื่อมโยงที่แข็งแรงและย้ายข้อมูลเข้าสู่ <em>ความจำระยะยาว (Long-term Memory)</em></p>
+                `,
+                example: 'แทนที่จะอ่านหนังสือสอบรวดเดียว 5 ชั่วโมงในคืนก่อนสอบ ให้แบ่งอ่านวันละ 45 นาที และใช้ Flashcards ทบทวนสั้นๆ วันละ 10 นาทีในวันที่ 1, 2, 4 และ 7',
+                reflectionQ: 'หากวันนี้คุณเพิ่งเรียนบทเรียนใหม่ 1 เรื่อง ช่วงเวลาใดที่คุณควรกลับมาทบทวนครั้งแรกเพื่อป้องกันการลืม?'
+            },
+            {
+                id: 'les-2',
+                category: 'เทคนิคการเรียนรู้',
+                title: 'Active Recall: เทคนิคดึงข้อมูลที่ทรงพลังกว่าการไฮไลต์',
+                duration: 5,
+                summary: 'เปลี่ยนจากการอ่านผ่านๆ เป็นการตั้งคำถามและทดสอบตัวเอง เพื่อกระตุ้นสมองให้จดจำได้ลึกซึ้ง',
+                visualIcon: 'ph-lightning',
+                visualCaption: 'การพยายามนึกคำตอบด้วยตนเอง (Retrieval Practice) สร้างรอยความจำได้ดีกว่าการอ่านทวนซ้ำ',
+                content: `
+                    <p>การขีดเส้นใต้ (Highlighting) หรือการอ่านทวนซ้ำๆ มักทำให้เกิด <strong>"ภาพลวงตาแห่งความเข้าใจ" (Illusion of Competence)</strong> เพราะเราคุ้นตากับตัวหนังสือ แต่เมื่อถึงเวลาสอบกลับนึกไม่ออก</p>
+                    <p><strong>Active Recall</strong> คือการบังคับให้สมอง "ดึงข้อมูลออกมา" โดยไม่เปิดดูเฉลย เช่น การปิดหนังสือแล้วเขียนสรุปสิ่งที่จำได้ หรือการทำแบบทดสอบหลังเรียนจบแต่ละหัวข้อ</p>
+                `,
+                example: 'หลังจากอ่านจบ 1 ย่อหน้า ให้ปิดหนังสือแล้วถามตัวเองว่า "ย่อหน้านี้ต้องการสื่อสารใจความสำคัญอะไร 3 ข้อ?" แล้วลองพูดหรือเขียนออกมา',
+                reflectionQ: 'ทำไมการขีดไฮไลต์ข้อความเยอะๆ จึงไม่ช่วยให้จำเนื้อหาได้ในระยะยาว?'
+            },
+            {
+                id: 'les-3',
+                category: 'วิทยาการข้อมูล',
+                title: 'พื้นฐานการคิดเชิงคำนวณ (Computational Thinking)',
+                duration: 6,
+                summary: 'เรียนรู้ 4 องค์ประกอบหลักในการแก้ปัญหาอย่างเป็นระบบที่นำไปใช้ได้กับทุกสาขาอาชีพ',
+                visualIcon: 'ph-cpu',
+                visualCaption: '4 เสาหลัก: แยกส่วนปัญหา (Decomposition) -> หารูปแบบ (Pattern) -> คัดกรองสาระ (Abstraction) -> อัลกอริทึม (Algorithm)',
+                content: `
+                    <p><strong>การคิดเชิงคำนวณ (Computational Thinking)</strong> ไม่ใช่การเขียนโค้ด แต่คือกระบวนการคิดแก้ปัญหาที่ซับซ้อนให้กลายเป็นขั้นตอนที่ชัดเจน ประกอบด้วย 4 ทักษะหลัก:</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>Decomposition:</strong> การแตกปัญหาใหญ่ให้เป็นปัญหาย่อยๆ</li>
+                        <li><strong>Pattern Recognition:</strong> การสังเกตความเหมือนหรือรูปแบบที่เกิดซ้ำ</li>
+                        <li><strong>Abstraction:</strong> การคัดเลือกเฉพาะข้อมูลที่จำเป็น ตัดรายละเอียดที่ไม่เกี่ยวข้องออก</li>
+                        <li><strong>Algorithm Design:</strong> การออกแบบลำดับขั้นตอนการแก้ปัญหาทีละขั้น</li>
+                    </ul>
+                `,
+                example: 'การวางแผนจัดงานกีฬาสี: แตกงานออกเป็นฝ่ายสถานที่ ฝ่ายอาหาร ฝ่ายกีฬา (Decomposition) และเขียนลำดับขั้นตอนการจัดงานตั้งแต่เช้าจนจบ (Algorithm)',
+                reflectionQ: 'หากคุณต้องออกแบบแอปพลิเคชันแนะนำร้านอาหาร ข้อมูลใดบ้างที่ถือเป็น Abstraction (สาระสำคัญ) ที่ต้องแสดง?'
+            },
+            {
+                id: 'les-4',
+                category: 'วิทยาการข้อมูล',
+                title: 'การวิเคราะห์ข้อมูลเบื้องต้นและ Data Visualization',
+                duration: 5,
+                summary: 'วิธีเลือกใช้กราฟให้เหมาะสมกับประเภทข้อมูล เพื่อสื่อสาร insights ได้อย่างแม่นยำ',
+                visualIcon: 'ph-chart-pie-slice',
+                visualCaption: 'เลือกกราฟให้ถูกประเภท: Bar Chart เปรียบเทียบกลุ่ม | Line Chart ดูแนวโน้มตามเวลา',
+                content: `
+                    <p>ข้อมูลดิบจำนวนมหาศาลจะไม่มีความหมายหากไม่สามารถสื่อสารให้เข้าใจได้ <strong>Data Visualization</strong> ช่วยเปลี่ยนตัวเลขให้เป็นภาพที่สมองประมวลผลได้เร็วกว่าข้อความถึง 60,000 เท่า</p>
+                    <p>หลักการเลือกกราฟพื้นฐาน: ใช้ <strong>กราฟเส้น (Line Chart)</strong> เมื่อต้องการดูแนวโน้มการเปลี่ยนแปลงตามเวลา และใช้ <strong>กราฟแท่ง (Bar Chart)</strong> เมื่อต้องการเปรียบเทียบปริมาณระหว่างหมวดหมู่</p>
+                `,
+                example: 'ในระบบ SmartLearn เราใช้กราฟเส้นแสดงพัฒนาการคะแนนสอบตามวันเวลา และใช้กราฟแท่งเปรียบเทียบคะแนนเฉลี่ยของแต่ละรายวิชา',
+                reflectionQ: 'หากต้องการเปรียบเทียบยอดขายสินค้า 5 ประเภทในเดือนนี้ ควรเลือกใช้กราฟชนิดใด?'
+            },
+            {
+                id: 'les-5',
+                category: 'การจัดการเวลา',
+                title: 'เทคนิค Pomodoro: โฟกัสขั้นสุดใน 25 นาที',
+                duration: 4,
+                summary: 'เอาชนะอาการผัดวันประกันพรุ่งและรักษาสมาธิในการอ่านหนังสือด้วยรอบเวลาที่สมดุล',
+                visualIcon: 'ph-timer',
+                visualCaption: 'วงจร Pomodoro: โฟกัส 25 นาที -> พักสมอง 5 นาที (ทำครบ 4 รอบ พักยาว 15-30 นาที)',
+                content: `
+                    <p>สมองของคนเรามีขีดจำกัดในการจดจ่อกับสิ่งใดสิ่งหนึ่งอย่างเข้มข้น การนั่งอ่านหนังสือติดต่อกัน 3 ชั่วโมงโดยไม่พักจะทำให้ประสิทธิภาพลดลงอย่างมาก</p>
+                    <p><strong>เทคนิค Pomodoro</strong> แบ่งเวลาทำงานเป็นช่วงสั้นๆ ช่วงละ <strong>25 นาที</strong> (ปราศจากสิ่งรบกวน 100%) สลับกับการพักสายตาและยืดเส้นยืดสาย <strong>5 นาที</strong> ช่วยลดความเหนื่อยล้าทางสมอง</p>
+                `,
+                example: 'ตั้งเวลา 25 นาทีเพื่ออ่านบทเรียนและทำแบบทดสอบใน SmartLearn จากนั้นลุกขึ้นดื่มน้ำ 5 นาทีโดยไม่เล่นโซเชียลมีเดีย',
+                reflectionQ: 'ในช่วงพัก 5 นาทีของเทคนิค Pomodoro กิจกรรมใดที่ควรหลีกเลี่ยงมากที่สุด?'
+            }
+        ];
+
+        const QUIZ_BANK = [
+            {
+                id: 'q-1',
+                category: 'เทคนิคการเรียนรู้',
+                question: 'ตามทฤษฎี Forgetting Curve ของ Ebbinghaus หากผู้เรียนไม่ทบทวนเนื้อหาเลย ความจำจะลดลงอย่างรวดเร็วที่สุดในช่วงเวลาใด?',
+                options: ['ภายใน 24 ชั่วโมงแรก', 'หลังจากผ่านไป 1 เดือน', 'หลังจากผ่านไป 1 สัปดาห์', 'ความจำจะคงที่ตลอดไป'],
+                correctIndex: 0,
+                explanation: 'Ebbinghaus ค้นพบว่าความจำจะลดลงอย่างชันที่สุดภายใน 24 ชั่วโมงแรกหลังการเรียนรู้ การทบทวนซ้ำในช่วงนี้จึงสำคัญมาก'
+            },
+            {
+                id: 'q-2',
+                category: 'เทคนิคการเรียนรู้',
+                question: 'ข้อใดคือวิธีการเรียนรู้แบบ Active Recall ที่ถูกต้องและมีประสิทธิภาพที่สุด?',
+                options: ['ใช้ปากกาไฮไลต์ขีดทับข้อความสำคัญทุกบรรทัด', 'อ่านหนังสือทวนซ้ำหน้าเดิม 5 รอบติดต่อกัน', 'ปิดหนังสือแล้วลองเขียนหรืออธิบายสรุปสิ่งที่จำได้ด้วยตนเอง', 'เปิดเพลงเสียงดังขณะอ่านหนังสือเพื่อกระตุ้นสมอง'],
+                correctIndex: 2,
+                explanation: 'Active Recall คือการฝึกดึงข้อมูลออกจากสมอง (Retrieval) โดยไม่ดูเฉลย ซึ่งสร้างความแข็งแรงให้เซลล์ประสาทได้ดีกว่าการอ่านผ่านตา'
+            },
+            {
+                id: 'q-3',
+                category: 'วิทยาการข้อมูล',
+                question: 'การคัดเลือกเฉพาะข้อมูลที่จำเป็นต่อการแก้ปัญหา และตัดรายละเอียดปลีกย่อยที่ไม่เกี่ยวข้องออกไป เรียกว่าอะไรในแนวคิดเชิงคำนวณ?',
+                options: ['Decomposition (การแยกส่วนประกอบ)', 'Abstraction (การคิดเชิงนามธรรม)', 'Algorithm (ขั้นตอนวิธี)', 'Pattern Recognition (การหารูปแบบ)'],
+                correctIndex: 1,
+                explanation: 'Abstraction คือการสกัดเอาเฉพาะสาระสำคัญของปัญหาออกมา เพื่อให้จัดการปัญหาได้ง่ายขึ้นโดยไม่สับสนกับรายละเอียดที่ไม่จำเป็น'
+            },
+            {
+                id: 'q-4',
+                category: 'วิทยาการข้อมูล',
+                question: 'หากต้องการแสดง "แนวโน้มคะแนนสอบของนักเรียนตั้งแต่เดือนมกราคมถึงเดือนมิถุนายน" ควรเลือกใช้กราฟชนิดใด?',
+                options: ['กราฟวงกลม (Pie Chart)', 'กราฟเส้น (Line Chart)', 'แผนภาพการกระจาย (Scatter Plot)', 'กราฟเรดาร์ (Radar Chart)'],
+                correctIndex: 1,
+                explanation: 'กราฟเส้น (Line Chart) เหมาะสมที่สุดสำหรับการแสดงความต่อเนื่องและการเปลี่ยนแปลงของข้อมูลตามช่วงเวลา (Time Series)'
+            },
+            {
+                id: 'q-5',
+                category: 'การจัดการเวลา',
+                question: 'ในเทคนิค Pomodoro 1 รอบมาตรฐาน ประกอบด้วยช่วงเวลาโฟกัสและช่วงเวลาพักกี่นาที?',
+                options: ['โฟกัส 50 นาที พัก 10 นาที', 'โฟกัส 25 นาที พัก 5 นาที', 'โฟกัส 15 นาที พัก 15 นาที', 'โฟกัส 40 นาที พัก 20 นาที'],
+                correctIndex: 1,
+                explanation: 'มาตรฐานของเทคนิค Pomodoro คือโฟกัสเต็มที่ 25 นาที สลับกับพักสมองสั้นๆ 5 นาที และเมื่อครบ 4 รอบจึงพักยาว 15-30 นาที'
+            },
+            {
+                id: 'q-6',
+                category: 'การจัดการเวลา',
+                question: 'ข้อใดคือประโยชน์หลักของการแบ่งเนื้อหาบทเรียนเป็นส่วนสั้นๆ (Micro-Learning)?',
+                options: ['ลดภาระความจำใช้งานของสมอง (Cognitive Load) และเรียนจบได้ง่าย', 'ทำให้เนื้อหาขาดความน่าเชื่อถือ', 'ทำให้ผู้เรียนต้องใช้เวลาเรียนนานขึ้น', 'ไม่ต้องมีการวัดผลหลังเรียน'],
+                correctIndex: 0,
+                explanation: 'Micro-Learning ช่วยลดความเหนื่อยล้าของสมอง (Cognitive Overload) ทำให้ผู้เรียนโฟกัสได้จนจบและเกิดความรู้สึกสำเร็จ (Small Wins)'
+            }
+        ];
+
+        const INITIAL_FLASHCARDS = [
+            { id: 'fc-1', category: 'เทคนิคการเรียนรู้', front: 'Spaced Repetition คืออะไร?', back: 'เทคนิคการทบทวนความจำแบบเว้นระยะเวลา โดยเพิ่มช่วงห่างของการทบทวนให้ยาวขึ้นเมื่อจำได้แม่นยำ เพื่อสร้างความจำระยะยาว', status: 'due', nextReview: 'วันนี้', intervalDays: 1 },
+            { id: 'fc-2', category: 'เทคนิคการเรียนรู้', front: 'Illusion of Competence หมายถึงอะไร?', back: 'ภาพลวงตาแห่งความเข้าใจ เกิดจากการอ่านทวนซ้ำหรือไฮไลต์จนคุ้นตา ทำให้คิดเองว่าจำได้แล้ว แต่ไม่สามารถดึงข้อมูลมาตอบตอนสอบได้', status: 'medium', nextReview: 'พรุ่งนี้', intervalDays: 1 },
+            { id: 'fc-3', category: 'วิทยาการข้อมูล', front: 'Decomposition ในการคิดเชิงคำนวณคืออะไร?', back: 'การแตกปัญหาใหญ่ที่ซับซ้อนให้กลายเป็นปัญหาย่อยๆ ที่เล็กลง เพื่อให้ง่ายต่อการวิเคราะห์และแก้ไขทีละส่วน', status: 'easy', nextReview: 'อีก 4 วัน', intervalDays: 4 },
+            { id: 'fc-4', category: 'วิทยาการข้อมูล', front: 'เมื่อใดควรใช้ Bar Chart แทน Pie Chart?', back: 'เมื่อต้องการเปรียบเทียบความแตกต่างของปริมาณระหว่างหมวดหมู่ต่างๆ อย่างชัดเจน โดยเฉพาะเมื่อมีจำนวนหมวดหมู่มากกว่า 4-5 กลุ่ม', status: 'due', nextReview: 'วันนี้', intervalDays: 1 },
+            { id: 'fc-5', category: 'การจัดการเวลา', front: 'กฎของเทคนิค Pomodoro เมื่อทำครบ 4 รอบคืออะไร?', back: 'หลังจากโฟกัส 25 นาที สลับพัก 5 นาที ครบ 4 รอบ ให้พักยาว (Long Break) ประมาณ 15-30 นาที เพื่อฟื้นฟูพลังงานสมอง', status: 'hard', nextReview: 'วันนี้ (ด่วน)', intervalDays: 0 }
+        ];
+
+        const BADGES_DEFINITIONS = [
+            { id: 'b-first-lesson', title: 'ก้าวแรกสู่นักเรียนรู้', desc: 'เรียนจบบทเรียนแรกสำเร็จ', icon: 'ph-book-open', color: 'text-blue-500 bg-blue-100 dark:bg-blue-900/40', condition: (s) => s.completedLessons.length >= 1 },
+            { id: 'b-quiz-master', title: 'นักแม่นยำ Active Recall', desc: 'ทำแบบทดสอบได้คะแนน 80% ขึ้นไป', icon: 'ph-target', color: 'text-emerald-500 bg-emerald-100 dark:bg-emerald-900/40', condition: (s) => s.quizHistory.some(q => (q.score / q.total) >= 0.8) },
+            { id: 'b-memory-keeper', title: 'ผู้พิทักษ์ความทรงจำ', desc: 'มี Flashcards สถานะ "จำได้แม่น" อย่างน้อย 3 ใบ', icon: 'ph-brain', color: 'text-purple-500 bg-purple-100 dark:bg-purple-900/40', condition: (s) => s.flashcards.filter(f => f.status === 'easy').length >= 3 },
+            { id: 'b-streak-3', title: 'ไฟแห่งความสม่ำเสมอ', desc: 'รักษาสถิติเรียนต่อเนื่อง (Streak) ครบ 3 วัน', icon: 'ph-fire', color: 'text-amber-500 bg-amber-100 dark:bg-amber-900/40', condition: (s) => s.streak >= 3 },
+            { id: 'b-scholar', title: 'รอบรู้ทุกศาสตร์', desc: 'เรียนจบบทเรียนครบทุกบทในคลัง', icon: 'ph-graduation-cap', color: 'text-indigo-500 bg-indigo-100 dark:bg-indigo-900/40', condition: (s) => s.completedLessons.length >= CURRICULUM_LESSONS.length },
+            { id: 'b-xp-500', title: 'ปรมาจารย์ SmartLearn', desc: 'สะสมค่าประสบการณ์ครบ 500 XP', icon: 'ph-crown', color: 'text-rose-500 bg-rose-100 dark:bg-rose-900/40', condition: (s) => s.xp >= 500 }
+        ];
+
+        // ==========================================
+        // 2. APPLICATION STATE & LOCALSTORAGE
+        // ==========================================
+        const STORAGE_KEY = 'smartlearn_app_state_v1';
+
+        function getDefaultState() {
+            return {
+                xp: 140,
+                streak: 3,
+                lastActiveDate: new Date().toDateString(),
+                studyMinutes: 35,
+                weeklyMinutes: [15, 20, 0, 25, 30, 15, 35], // Last 7 days ending today
+                completedLessons: ['les-1'],
+                lessonNotes: {
+                    'les-1': 'ควรทบทวนภายใน 24 ชั่วโมงแรก และเว้นระยะวันที่ 3, 7, 14'
+                },
+                quizHistory: [
+                    { topic: 'เทคนิคการเรียนรู้', date: 'เมื่อวาน', score: 2, total: 2 },
+                    { topic: 'วิทยาการข้อมูล', date: '2 วันที่แล้ว', score: 1, total: 2 }
+                ],
+                flashcards: JSON.parse(JSON.stringify(INITIAL_FLASHCARDS)),
+                dailyQuests: {
+                    lessonDone: false,
+                    quizDone: false,
+                    cardsReviewed: 0
+                },
+                theme: 'light'
+            };
+        }
+
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getDefaultState();
+                const parsed = JSON.parse(raw);
+                // Check streak continuity
+                const today = new Date().toDateString();
+                if (parsed.lastActiveDate !== today) {
+                    const yesterday = new Date(Date.now() - 86400000).toDateString();
+                    if (parsed.lastActiveDate === yesterday) {
+                        parsed.streak += 1;
+                    }
+                    parsed.lastActiveDate = today;
+                    parsed.dailyQuests = { lessonDone: false, quizDone: false, cardsReviewed: 0 };
+                }
+                return parsed;
+            } catch (e) {
+                console.error('Error loading state:', e);
+                return getDefaultState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                updateGlobalUI();
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+        }
+
+        // ==========================================
+        // 3. UI UTILITIES (Toast, Modal, Theme, Nav)
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success' 
+                ? 'bg-slate-900 dark:bg-slate-800 text-white border-emerald-500' 
+                : 'bg-primary-600 text-white border-primary-400';
+            const icon = type === 'success' ? 'ph-fill ph-check-circle text-emerald-400' : 'ph-fill ph-sparkle text-amber-300';
+            
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-lg border-l-4 ${colors} text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="${icon} text-xl"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openModal({ title, message, iconHtml, iconBg, confirmText, confirmColor, onConfirm }) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            const iconEl = document.getElementById('modal-icon');
+            iconEl.className = `w-10 h-10 rounded-full flex items-center justify-center text-xl ${iconBg}`;
+            iconEl.innerHTML = iconHtml;
+
+            const actionsEl = document.getElementById('modal-actions');
+            actionsEl.innerHTML = `
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition">ยกเลิก</button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white ${confirmColor} transition">${confirmText}</button>
+            `;
+
+            document.getElementById('modal-confirm-btn').onclick = () => {
+                closeModal();
+                if (onConfirm) onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetData() {
+            openModal({
+                title: 'รีเซ็ตข้อมูลตัวอย่างเริ่มต้น?',
+                message: 'ความก้าวหน้า บทเรียนที่เรียนจบ คะแนนสอบ และ XP ของคุณจะถูกรีเซ็ตกลับไปเป็นค่าเริ่มต้นสำหรับการทดลองใช้งาน',
+                iconHtml: '<i class="ph-fill ph-warning"></i>',
+                iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400',
+                confirmText: 'ยืนยันการรีเซ็ต',
+                confirmColor: 'bg-rose-600 hover:bg-rose-700',
+                onConfirm: () => {
+                    appState = getDefaultState();
+                    saveState();
+                    renderAllViews();
+                    showToast('รีเซ็ตข้อมูลตัวอย่างเรียบร้อยแล้ว');
+                }
+            });
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            if (appState.theme === 'dark') {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+            applyTheme();
+            saveState();
+            updateChartsTheme();
+        }
+
+        // Mobile Sidebar Controls
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        document.getElementById('mobile-menu-btn').onclick = () => {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+        };
+        function closeSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        }
+        document.getElementById('close-sidebar-btn').onclick = closeSidebar;
+        sidebarOverlay.onclick = closeSidebar;
+
+        // Navigation Router
+        let currentView = 'dashboard';
+        function navigate(viewId) {
+            currentView = viewId;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                const isActive = btn.dataset.nav === viewId;
+                if (isActive) {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 shadow-2xs transition-all';
+                } else {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-all';
+                }
+            });
+
+            closeSidebar();
+            renderAllViews();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function addXP(amount, reason) {
+            const oldLevel = Math.floor(appState.xp / 100) + 1;
+            appState.xp += amount;
+            const newLevel = Math.floor(appState.xp / 100) + 1;
+            saveState();
+            showToast(`+${amount} XP (${reason})`, 'xp');
+            if (newLevel > oldLevel) {
+                setTimeout(() => {
+                    showToast(`🎉 ยินดีด้วย! คุณเลื่อนระดับเป็น Level ${newLevel} แล้ว!`, 'success');
+                }, 600);
+            }
+        }
+
+        // ==========================================
+        // 4. GLOBAL & DASHBOARD RENDERING
+        // ==========================================
+        function getRankTitle(level) {
+            if (level <= 1) return 'ผู้เริ่มต้นใฝ่รู้';
+            if (level === 2) return 'นักสำรวจความรู้';
+            if (level === 3) return 'ผู้เชี่ยวชาญ Active Recall';
+            if (level === 4) return 'นักวางกลยุทธ์ความจำ';
+            return 'ปรมาจารย์ SmartLearn';
+        }
+
+        function updateGlobalUI() {
+            const level = Math.floor(appState.xp / 100) + 1;
+            const currentLevelXP = appState.xp % 100;
+            
+            document.getElementById('sidebar-level-badge').textContent = `LV. ${level}`;
+            document.getElementById('sidebar-rank-title').textContent = getRankTitle(level);
+            document.getElementById('sidebar-xp').textContent = appState.xp;
+            document.getElementById('sidebar-next-xp').textContent = level * 100;
+            document.getElementById('sidebar-xp-bar').style.width = `${currentLevelXP}%`;
+            document.getElementById('sidebar-streak').textContent = appState.streak;
+            document.getElementById('mobile-streak').textContent = appState.streak;
+
+            // Nav Badges
+            document.getElementById('nav-lesson-badge').textContent = `${appState.completedLessons.length}/${CURRICULUM_LESSONS.length}`;
+            const dueCount = appState.flashcards.filter(c => c.status === 'due' || c.status === 'hard').length;
+            const dueBadge = document.getElementById('nav-due-badge');
+            if (dueCount > 0) {
+                dueBadge.textContent = dueCount;
+                dueBadge.classList.remove('hidden');
+            } else {
+                dueBadge.classList.add('hidden');
+            }
+        }
+
+        let dashboardChartInstance = null;
+        function renderDashboard() {
+            const totalLessons = CURRICULUM_LESSONS.length;
+            const doneLessons = appState.completedLessons.length;
+            const pct = Math.round((doneLessons / totalLessons) * 100);
+
+            document.getElementById('stat-lessons').textContent = `${doneLessons} / ${totalLessons}`;
+            document.getElementById('stat-lessons-pct').textContent = `${pct}%`;
+
+            // Quiz Average
+            const qCount = appState.quizHistory.length;
+            let avgPct = 0;
+            if (qCount > 0) {
+                const sumPct = appState.quizHistory.reduce((acc, q) => acc + (q.score / q.total) * 100, 0);
+                avgPct = Math.round(sumPct / qCount);
+            }
+            document.getElementById('stat-avg-score').textContent = `${avgPct}%`;
+            document.getElementById('stat-quiz-count').textContent = `(ทำแล้ว ${qCount} ครั้ง)`;
+
+            document.getElementById('stat-study-time').textContent = `${appState.studyMinutes} นาที`;
+
+            const mastered = appState.flashcards.filter(f => f.status === 'easy').length;
+            document.getElementById('stat-mastered-cards').textContent = `${mastered} / ${appState.flashcards.length}`;
+
+            const dueCount = appState.flashcards.filter(c => c.status === 'due' || c.status === 'hard').length;
+            document.getElementById('dash-due-count').textContent = dueCount;
+
+            // Quests Widget
+            const quests = [
+                { title: 'เรียนจบบทเรียนอย่างน้อย 1 บท', done: appState.dailyQuests.lessonDone, xp: '+30 XP' },
+                { title: 'ทำแบบทดสอบ Active Recall 1 ชุด', done: appState.dailyQuests.quizDone, xp: '+40 XP' },
+                { title: 'ทบทวน Flashcards ครบ 3 ใบ', done: appState.dailyQuests.cardsReviewed >= 3, xp: '+25 XP' }
+            ];
+            const doneQuestsCount = quests.filter(q => q.done).length;
+            document.getElementById('dash-quest-summary').textContent = `${doneQuestsCount}/3 สำเร็จ`;
+            document.getElementById('dash-quests-list').innerHTML = quests.map(q => `
+                <div class="flex items-center justify-between p-3 rounded-xl ${q.done ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50' : 'bg-slate-50 dark:bg-slate-700/40'}">
+                    <div class="flex items-center gap-2.5">
+                        <i class="${q.done ? 'ph-fill ph-check-circle text-emerald-500' : 'ph ph-circle text-slate-400'} text-lg"></i>
+                        <span class="text-xs font-medium ${q.done ? 'line-through text-slate-400' : ''}">${q.title}</span>
+                    </div>
+                    <span class="text-[11px] font-bold ${q.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${q.xp}</span>
+                </div>
+            `).join('');
+
+            // Smart Recommendation
+            const recText = document.getElementById('dash-recommendation-text');
+            const recBtn = document.getElementById('dash-recommendation-btn');
+            if (dueCount > 0) {
+                recText.textContent = `คุณมี Flashcards ที่ถึงกำหนดทบทวนตามรอบ Spaced Repetition จำนวน ${dueCount} ใบ การทบทวนตอนนี้จะช่วยป้องกันการลืมได้ดีที่สุด`;
+                recBtn.textContent = 'ทบทวน Flashcards ทันที';
+                recBtn.onclick = () => navigate('flashcards');
+            } else if (doneLessons < totalLessons) {
+                const nextLes = CURRICULUM_LESSONS.find(l => !appState.completedLessons.includes(l.id));
+                recText.textContent = `คุณทบทวนความจำครบแล้ว! แนะนำให้เรียนบทถัดไป: "${nextLes.title}" เพื่อสะสมความรู้และรับ XP เพิ่ม`;
+                recBtn.textContent = 'เข้าสู่บทเรียน';
+                recBtn.onclick = () => { navigate('lessons'); openLessonReader(nextLes.id); };
+            } else {
+                recText.textContent = 'ยอดเยี่ยม! คุณเรียนครบทุกบทและทบทวนครบแล้ว ลองทำแบบทดสอบเพื่อรักษาความแม่นยำในระยะยาว';
+                recBtn.textContent = 'ไปหน้าแบบทดสอบ';
+                recBtn.onclick = () => navigate('quiz');
+            }
+
+            // Render Dashboard Chart
+            const ctx = document.getElementById('dashboardProgressChart');
+            if (ctx) {
+                if (dashboardChartInstance) dashboardChartInstance.destroy();
+                const isDark = appState.theme === 'dark';
+                const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
+                const textColor = isDark ? '#94a3b8' : '#64748b';
+
+                dashboardChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['6 วันก่อน', '5 วันก่อน', '4 วันก่อน', '3 วันก่อน', '2 วันก่อน', 'เมื่อวาน', 'วันนี้'],
+                        datasets: [{
+                            label: 'เวลาเรียนรู้ (นาที)',
+                            data: appState.weeklyMinutes,
+                            backgroundColor: '#0ea5e9',
+                            borderRadius: 8,
+                            barThickness: 24
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+                            x: { grid: { display: false }, ticks: { color: textColor } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. LESSONS MODULE LOGIC
+        // ==========================================
+        let selectedCategory = 'ทั้งหมด';
+        let activeLessonId = null;
+
+        function renderLessons() {
+            const categories = ['ทั้งหมด', ...new Set(CURRICULUM_LESSONS.map(l => l.category))];
+            document.getElementById('lesson-categories').innerHTML = categories.map(cat => `
+                <button onclick="filterLessons('${cat}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${selectedCategory === cat ? 'bg-primary-600 text-white shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'}">
+                    ${cat}
+                </button>
+            `).join('');
+
+            const filtered = selectedCategory === 'ทั้งหมด' 
+                ? CURRICULUM_LESSONS 
+                : CURRICULUM_LESSONS.filter(l => l.category === selectedCategory);
+
+            document.getElementById('lessons-grid').innerHTML = filtered.map(lesson => {
+                const isDone = appState.completedLessons.includes(lesson.id);
+                return `
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border ${isDone ? 'border-emerald-200 dark:border-emerald-800/60' : 'border-slate-100 dark:border-slate-700'} p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-primary-50 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">${lesson.category}</span>
+                                ${isDone 
+                                    ? '<span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> เรียนจบแล้ว</span>' 
+                                    : `<span class="text-xs text-slate-400 flex items-center gap-1"><i class="ph ph-clock"></i> ${lesson.duration} นาที</span>`}
+                            </div>
+                            <h3 class="font-bold text-base mb-2 text-slate-900 dark:text-white line-clamp-2">${lesson.title}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed mb-4">${lesson.summary}</p>
+                        </div>
+                        <button onclick="openLessonReader('${lesson.id}')" class="w-full py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 ${isDone ? 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200' : 'bg-primary-600 hover:bg-primary-700 text-white'}">
+                            <i class="ph-bold ${isDone ? 'ph-arrow-clockwise' : 'ph-book-open'}"></i>
+                            <span>${isDone ? 'ทบทวนบทเรียนอีกครั้ง' : 'เริ่มเรียนบทนี้'}</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterLessons(cat) {
+            selectedCategory = cat;
+            closeLessonReader();
+            renderLessons();
+        }
+
+        function openLessonReader(lessonId) {
+            const lesson = CURRICULUM_LESSONS.find(l => l.id === lessonId);
+            if (!lesson) return;
+            activeLessonId = lessonId;
+
+            document.getElementById('lessons-grid').classList.add('hidden');
+            document.getElementById('lesson-categories').classList.add('hidden');
+            const reader = document.getElementById('lesson-reader');
+            reader.classList.remove('hidden');
+
+            document.getElementById('reader-category').textContent = lesson.category;
+            document.getElementById('reader-duration').textContent = lesson.duration;
+            document.getElementById('reader-title').textContent = lesson.title;
+            document.getElementById('reader-illustration').innerHTML = `
+                <div class="w-16 h-16 rounded-2xl bg-primary-100 dark:bg-primary-900/50 text-primary-600 dark:text-primary-400 flex items-center justify-center text-4xl mb-3">
+                    <i class="ph-duotone ${lesson.visualIcon}"></i>
+                </div>
+                <p class="text-xs sm:text-sm font-medium text-primary-900 dark:text-primary-200 max-w-lg">${lesson.visualCaption}</p>
+            `;
+            document.getElementById('reader-content').innerHTML = lesson.content;
+            document.getElementById('reader-example').textContent = lesson.example;
+            document.getElementById('reader-reflection-q').textContent = lesson.reflectionQ;
+            document.getElementById('reader-note').value = appState.lessonNotes[lessonId] || '';
+
+            const isDone = appState.completedLessons.includes(lessonId);
+            const btnComplete = document.getElementById('btn-complete-lesson');
+            if (isDone) {
+                btnComplete.innerHTML = '<i class="ph-fill ph-check-circle text-lg"></i> บันทึกโน้ตและทบทวนเรียบร้อยแล้ว';
+                btnComplete.className = 'w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition flex items-center justify-center gap-2';
+            } else {
+                btnComplete.innerHTML = '<i class="ph-bold ph-check-circle text-lg"></i> ทำเครื่องหมายว่าเรียนจบแล้ว (+30 XP)';
+                btnComplete.className = 'w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2';
+            }
+        }
+
+        function closeLessonReader() {
+            activeLessonId = null;
+            document.getElementById('lesson-reader').classList.add('hidden');
+            document.getElementById('lessons-grid').classList.remove('hidden');
+            document.getElementById('lesson-categories').classList.remove('hidden');
+            renderLessons();
+        }
+
+        function markLessonComplete() {
+            if (!activeLessonId) return;
+            const lesson = CURRICULUM_LESSONS.find(l => l.id === activeLessonId);
+            const noteVal = document.getElementById('reader-note').value.trim();
+            if (noteVal) appState.lessonNotes[activeLessonId] = noteVal;
+
+            if (!appState.completedLessons.includes(activeLessonId)) {
+                appState.completedLessons.push(activeLessonId);
+                appState.studyMinutes += lesson.duration;
+                appState.weeklyMinutes[6] += lesson.duration;
+                appState.dailyQuests.lessonDone = true;
+                addXP(30, 'เรียนจบบทเรียน');
+            } else {
+                showToast('บันทึกโน้ตสรุปความเข้าใจของคุณเรียบร้อยแล้ว');
+            }
+            saveState();
+            openLessonReader(activeLessonId);
+        }
+
+        function goToRelatedQuiz() {
+            const lesson = CURRICULUM_LESSONS.find(l => l.id === activeLessonId);
+            closeLessonReader();
+            navigate('quiz');
+            if (lesson) startQuiz(lesson.category);
+        }
+
+        // ==========================================
+        // 6. QUIZ MODULE LOGIC
+        // ==========================================
+        let activeQuizQuestions = [];
+        let currentQuizIndex = 0;
+        let currentQuizScore = 0;
+        let currentQuizTopic = '';
+        let quizAnswered = false;
+
+        function renderQuizHome() {
+            const topics = ['รวมทุกหมวดหมู่', ...new Set(QUIZ_BANK.map(q => q.category))];
+            document.getElementById('quiz-topics-grid').innerHTML = topics.map(topic => {
+                const count = topic === 'รวมทุกหมวดหมู่' ? QUIZ_BANK.length : QUIZ_BANK.filter(q => q.category === topic).length;
+                return `
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-5 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/40 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xl mb-3">
+                                <i class="ph-fill ph-exam"></i>
+                            </div>
+                            <h3 class="font-bold text-base mb-1">${topic}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">จำนวน ${count} ข้อ • ตรวจคำตอบทันทีพร้อมเฉลยละเอียด</p>
+                        </div>
+                        <button onclick="startQuiz('${topic}')" class="w-full py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-play"></i> เริ่มทำแบบทดสอบ
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // History Table
+            const tbody = document.getElementById('quiz-history-body');
+            if (appState.quizHistory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-400 text-xs">ยังไม่มีประวัติการทำแบบทดสอบ</td></tr>`;
+            } else {
+                tbody.innerHTML = [...appState.quizHistory].reverse().slice(0, 8).map(item => {
+                    const pct = Math.round((item.score / item.total) * 100);
+                    const badge = pct >= 80 
+                        ? '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-xs font-semibold">ดีเยี่ยม</span>'
+                        : pct >= 50 
+                        ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-xs font-semibold">ปานกลาง</span>'
+                        : '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs font-semibold">ควรทบทวน</span>';
+                    return `
+                        <tr>
+                            <td class="py-3 font-medium">${item.topic}</td>
+                            <td class="py-3 text-slate-500 dark:text-slate-400 text-xs">${item.date}</td>
+                            <td class="py-3 font-bold">${item.score}/${item.total} (${pct}%)</td>
+                            <td class="py-3">${badge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function startQuiz(topic) {
+            currentQuizTopic = topic;
+            activeQuizQuestions = topic === 'รวมทุกหมวดหมู่' 
+                ? [...QUIZ_BANK] 
+                : QUIZ_BANK.filter(q => q.category === topic);
+            
+            currentQuizIndex = 0;
+            currentQuizScore = 0;
+
+            document.getElementById('quiz-selector').classList.add('hidden');
+            document.getElementById('quiz-summary').classList.add('hidden');
+            document.getElementById('quiz-runner').classList.remove('hidden');
+
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const q = activeQuizQuestions[currentQuizIndex];
+            const total = activeQuizQuestions.length;
+
+            document.getElementById('quiz-running-topic').textContent = currentQuizTopic;
+            document.getElementById('quiz-q-current').textContent = currentQuizIndex + 1;
+            document.getElementById('quiz-q-total').textContent = total;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuizIndex + 1) / total) * 100}%`;
+            document.getElementById('quiz-question-text').textContent = q.question;
+
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const letters = ['ก', 'ข', 'ค', 'ง'];
+            document.getElementById('quiz-options-list').innerHTML = q.options.map((opt, idx) => `
+                <button onclick="selectQuizOption(${idx})" id="quiz-opt-${idx}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-500 transition flex items-center gap-3.5 group">
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-700 group-hover:bg-primary-100 dark:group-hover:bg-primary-900/50 font-bold text-sm flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span class="text-sm sm:text-base font-medium">${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectQuizOption(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = activeQuizQuestions[currentQuizIndex];
+            const isCorrect = selectedIdx === q.correctIndex;
+            if (isCorrect) currentQuizScore++;
+
+            // Style buttons
+            q.options.forEach((_, idx) => {
+                const btn = document.getElementById(`quiz-opt-${idx}`);
+                btn.disabled = true;
+                if (idx === q.correctIndex) {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 flex items-center gap-3.5';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 flex items-center gap-3.5';
+                } else {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-800 opacity-50 flex items-center gap-3.5';
+                }
+            });
+
+            // Show Explanation
+            const fbBox = document.getElementById('quiz-feedback-box');
+            const fbHeader = document.getElementById('quiz-feedback-header');
+            const fbExp = document.getElementById('quiz-feedback-explanation');
+
+            fbBox.classList.remove('hidden');
+            if (isCorrect) {
+                fbBox.className = 'rounded-2xl p-5 border border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200';
+                fbHeader.innerHTML = '<i class="ph-fill ph-check-circle text-emerald-500 text-xl"></i> ถูกต้อง! ยอดเยี่ยมมาก';
+            } else {
+                fbBox.className = 'rounded-2xl p-5 border border-rose-200 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200';
+                fbHeader.innerHTML = '<i class="ph-fill ph-x-circle text-rose-500 text-xl"></i> ยังไม่ถูกต้อง ลองดูเหตุผลด้านล่างนะ';
+            }
+            fbExp.textContent = q.explanation;
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.querySelector('span').textContent = currentQuizIndex + 1 === activeQuizQuestions.length ? 'ดูสรุปคะแนน' : 'ข้อถัดไป';
+        }
+
+        function nextQuizQuestion() {
+            if (currentQuizIndex + 1 < activeQuizQuestions.length) {
+                currentQuizIndex++;
+                renderQuizQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            document.getElementById('quiz-runner').classList.add('hidden');
+            document.getElementById('quiz-summary').classList.remove('hidden');
+
+            const total = activeQuizQuestions.length;
+            const pct = Math.round((currentQuizScore / total) * 100);
+            const earnedXP = currentQuizScore * 20 + 10;
+
+            document.getElementById('quiz-summary-topic').textContent = `หัวข้อ: ${currentQuizTopic}`;
+            document.getElementById('quiz-summary-score').textContent = `${currentQuizScore}/${total}`;
+            document.getElementById('quiz-summary-pct').textContent = `${pct}%`;
+            document.getElementById('quiz-summary-xp').textContent = `+${earnedXP} XP`;
+
+            const advice = pct >= 80 
+                ? 'คุณมีความเข้าใจในเนื้อหานี้อย่างดีเยี่ยม! อย่าลืมใช้ Flashcards ทบทวนเป็นระยะเพื่อรักษาความจำระยะยาว'
+                : 'เป็นจุดเริ่มต้นที่ดี! ระบบได้บันทึกจุดที่ควรพัฒนาไว้ในหน้า Learning Analytics แล้ว แนะนำให้กลับไปทบทวนบทเรียนอีกครั้ง';
+            document.getElementById('quiz-summary-advice').textContent = advice;
+
+            // Save History
+            appState.quizHistory.push({
+                topic: currentQuizTopic,
+                date: 'วันนี้',
+                score: currentQuizScore,
+                total: total
+            });
+            appState.studyMinutes += 5;
+            appState.weeklyMinutes[6] += 5;
+            appState.dailyQuests.quizDone = true;
+            addXP(earnedXP, 'ทำแบบทดสอบสำเร็จ');
+            saveState();
+        }
+
+        function quitQuiz() {
+            resetQuizUI();
+        }
+
+        function resetQuizUI() {
+            document.getElementById('quiz-runner').classList.add('hidden');
+            document.getElementById('quiz-summary').classList.add('hidden');
+            document.getElementById('quiz-selector').classList.remove('hidden');
+            renderQuizHome();
+        }
+
+        // ==========================================
+        // 7. FLASHCARDS & SPACED REPETITION LOGIC
+        // ==========================================
+        let fcFilterMode = 'due'; // 'due' or 'all'
+        let fcCurrentIndex = 0;
+        let isCardFlipped = false;
+
+        function setFlashcardFilter(mode) {
+            fcFilterMode = mode;
+            fcCurrentIndex = 0;
+            isCardFlipped = false;
+            renderFlashcards();
+        }
+
+        function renderFlashcards() {
+            const dueCards = appState.flashcards.filter(c => c.status === 'due' || c.status === 'hard');
+            const allCards = appState.flashcards;
+
+            document.getElementById('fc-due-badge').textContent = dueCards.length;
+            document.getElementById('fc-all-badge').textContent = allCards.length;
+
+            // Filter button styles
+            document.getElementById('fc-filter-due').className = fcFilterMode === 'due'
+                ? 'px-4 py-2 rounded-xl text-xs font-semibold bg-primary-600 text-white transition'
+                : 'px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition';
+            document.getElementById('fc-filter-all').className = fcFilterMode === 'all'
+                ? 'px-4 py-2 rounded-xl text-xs font-semibold bg-primary-600 text-white transition'
+                : 'px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition';
+
+            // Counts
+            document.getElementById('srs-count-easy').textContent = allCards.filter(c => c.status === 'easy').length;
+            document.getElementById('srs-count-medium').textContent = allCards.filter(c => c.status === 'medium').length;
+            document.getElementById('srs-count-hard').textContent = dueCards.length;
+
+            const activeDeck = fcFilterMode === 'due' ? dueCards : allCards;
+            const stage = document.getElementById('flashcard-stage');
+            const empty = document.getElementById('flashcard-empty');
+
+            if (activeDeck.length === 0) {
+                stage.classList.add('hidden');
+                empty.classList.remove('hidden');
+            } else {
+                stage.classList.remove('hidden');
+                empty.classList.add('hidden');
+
+                if (fcCurrentIndex >= activeDeck.length) fcCurrentIndex = 0;
+                const card = activeDeck[fcCurrentIndex];
+
+                isCardFlipped = false;
+                document.getElementById('fc-inner').classList.remove('rotate-y-180');
+                document.getElementById('fc-topic-label').textContent = card.category;
+                document.getElementById('fc-current-idx').textContent = fcCurrentIndex + 1;
+                document.getElementById('fc-total-idx').textContent = activeDeck.length;
+                document.getElementById('fc-front-text').textContent = card.front;
+                document.getElementById('fc-back-text').textContent = card.back;
+            }
+
+            // Schedule List
+            document.getElementById('srs-schedule-list').innerHTML = allCards.map(c => {
+                const statusBadge = c.status === 'easy'
+                    ? '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 text-[11px] font-semibold">จำได้แม่น</span>'
+                    : c.status === 'medium'
+                    ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-[11px] font-semibold">ยังไม่แน่ใจ</span>'
+                    : '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-[11px] font-semibold">ต้องทบทวน</span>';
+                return `
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200/70 dark:border-slate-600/60 flex flex-col justify-between gap-2">
+                        <p class="text-xs font-semibold line-clamp-1">${c.front}</p>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                            <span>รอบถัดไป: <strong>${c.nextReview}</strong></span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function flipFlashcard() {
+            isCardFlipped = !isCardFlipped;
+            const inner = document.getElementById('fc-inner');
+            if (isCardFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function rateFlashcard(rating) {
+            const activeDeck = fcFilterMode === 'due' 
+                ? appState.flashcards.filter(c => c.status === 'due' || c.status === 'hard')
+                : appState.flashcards;
+            
+            if (activeDeck.length === 0) return;
+            const targetCard = activeDeck[fcCurrentIndex];
+            const stateCard = appState.flashcards.find(c => c.id === targetCard.id);
+
+            if (rating === 'easy') {
+                stateCard.status = 'easy';
+                stateCard.intervalDays = Math.max(4, stateCard.intervalDays * 2);
+                stateCard.nextReview = `อีก ${stateCard.intervalDays} วัน`;
+            } else if (rating === 'medium') {
+                stateCard.status = 'medium';
+                stateCard.intervalDays = 1;
+                stateCard.nextReview = 'พรุ่งนี้';
+            } else {
+                stateCard.status = 'hard';
+                stateCard.intervalDays = 0;
+                stateCard.nextReview = 'วันนี้ (อีก 10 นาที)';
+            }
+
+            appState.dailyQuests.cardsReviewed += 1;
+            appState.studyMinutes += 2;
+            appState.weeklyMinutes[6] += 2;
+            addXP(10, 'ทบทวน Flashcard');
+
+            if (fcFilterMode === 'all') {
+                fcCurrentIndex = (fcCurrentIndex + 1) % activeDeck.length;
+            }
+            saveState();
+            renderFlashcards();
+        }
+
+        // ==========================================
+        // 8. LEARNING ANALYTICS LOGIC
+        // ==========================================
+        let topicChartInstance = null;
+        let trendChartInstance = null;
+
+        function renderAnalytics() {
+            const categories = ['เทคนิคการเรียนรู้', 'วิทยาการข้อมูล', 'การจัดการเวลา'];
+            const categoryScores = categories.map(cat => {
+                const relevant = appState.quizHistory.filter(q => q.topic === cat || q.topic === 'รวมทุกหมวดหมู่');
+                if (relevant.length === 0) return 50; // Default baseline if not tested yet
+                const avg = relevant.reduce((sum, q) => sum + (q.score / q.total) * 100, 0) / relevant.length;
+                return Math.round(avg);
+            });
+
+            const isDark = appState.theme === 'dark';
+            const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            // Topic Bar Chart
+            const ctxTopic = document.getElementById('analyticsTopicChart');
+            if (ctxTopic) {
+                if (topicChartInstance) topicChartInstance.destroy();
+                topicChartInstance = new Chart(ctxTopic, {
+                    type: 'bar',
+                    data: {
+                        labels: categories,
+                        datasets: [{
+                            label: 'คะแนนเฉลี่ย (%)',
+                            data: categoryScores,
+                            backgroundColor: ['#0ea5e9', '#6366f1', '#10b981'],
+                            borderRadius: 10,
+                            barThickness: 36
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: textColor } },
+                            x: { grid: { display: false }, ticks: { color: textColor } }
+                        }
+                    }
+                });
+            }
+
+            // Trend Line Chart
+            const ctxTrend = document.getElementById('analyticsTrendChart');
+            if (ctxTrend) {
+                if (trendChartInstance) trendChartInstance.destroy();
+                const labels = appState.quizHistory.map((_, i) => `ครั้งที่ ${i + 1}`);
+                const dataPts = appState.quizHistory.map(q => Math.round((q.score / q.total) * 100));
+
+                trendChartInstance = new Chart(ctxTrend, {
+                    type: 'line',
+                    data: {
+                        labels: labels.length ? labels : ['เริ่มต้น'],
+                        datasets: [{
+                            label: 'คะแนน (%)',
+                            data: dataPts.length ? dataPts : [0],
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(14, 165, 233, 0.15)',
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#0284c7'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: textColor } },
+                            x: { grid: { display: false }, ticks: { color: textColor } }
+                        }
+                    }
+                });
+            }
+
+            // Strengths & Weaknesses
+            const strengthsEl = document.getElementById('analytics-strengths');
+            const weaknessesEl = document.getElementById('analytics-weaknesses');
+            
+            const strengths = [];
+            const weaknesses = [];
+            categories.forEach((cat, idx) => {
+                if (categoryScores[idx] >= 75) {
+                    strengths.push({ cat, score: categoryScores[idx] });
+                } else {
+                    weaknesses.push({ cat, score: categoryScores[idx] });
+                }
+            });
+
+            strengthsEl.innerHTML = strengths.length 
+                ? strengths.map(s => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30">
+                        <span class="text-sm font-semibold">${s.cat}</span>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">${s.score}%</span>
+                    </div>
+                `).join('')
+                : '<p class="text-xs text-slate-400">ทำแบบทดสอบเพิ่มเติมเพื่อค้นหาจุดแข็งของคุณ</p>';
+
+            weaknessesEl.innerHTML = weaknesses.length 
+                ? weaknesses.map(w => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30">
+                        <div>
+                            <span class="text-sm font-semibold block">${w.cat}</span>
+                            <span class="text-[11px] text-rose-600 dark:text-rose-400">แนะนำให้ทบทวนบทเรียนและ Flashcards หมวดนี้</span>
+                        </div>
+                        <button onclick="navigate('lessons')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700">ทบทวน</button>
+                    </div>
+                `).join('')
+                : '<p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">ยอดเยี่ยม! คุณทำคะแนนได้ดีในทุกหมวดหมู่</p>';
+
+            // Personalized Roadmap
+            const weakestTopic = weaknesses.length ? weaknesses[0].cat : categories[0];
+            document.getElementById('analytics-roadmap').innerHTML = `
+                <div class="bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <span class="text-xs font-bold text-primary-300 block mb-1">1. ปิดจุดอ่อนเร่งด่วน</span>
+                    <p class="text-xs text-slate-200 leading-relaxed">กลับไปอ่านสรุปเนื้อหาในหมวด <strong>"${weakestTopic}"</strong> และจดบันทึกด้วยภาษาของคุณเอง</p>
+                </div>
+                <div class="bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <span class="text-xs font-bold text-amber-300 block mb-1">2. เสริมความจำระยะยาว</span>
+                    <p class="text-xs text-slate-200 leading-relaxed">ทบทวน Flashcards ที่อยู่ในสถานะ "จำไม่ได้" หรือ "ยังไม่แน่ใจ" ให้เปลี่ยนเป็น "จำได้แม่น"</p>
+                </div>
+                <div class="bg-white/10 p-4 rounded-2xl border border-white/10">
+                    <span class="text-xs font-bold text-emerald-300 block mb-1">3. ทดสอบวัดผลซ้ำ</span>
+                    <p class="text-xs text-slate-200 leading-relaxed">ทำแบบทดสอบรวมทุกหมวดหมู่เพื่อตั้งเป้าหมายคะแนนเฉลี่ยให้สูงกว่า 85%</p>
+                </div>
+            `;
+        }
+
+        function updateChartsTheme() {
+            if (currentView === 'dashboard') renderDashboard();
+            if (currentView === 'analytics') renderAnalytics();
+        }
+
+        // ==========================================
+        // 9. GAMIFICATION MODULE LOGIC
+        // ==========================================
+        function renderGamification() {
+            const level = Math.floor(appState.xp / 100) + 1;
+            const needed = (level * 100) - appState.xp;
+
+            document.getElementById('gami-level').textContent = level;
+            document.getElementById('gami-rank').textContent = getRankTitle(level);
+            document.getElementById('gami-xp').textContent = appState.xp;
+            document.getElementById('gami-xp-needed').textContent = needed;
+            document.getElementById('gami-streak').textContent = appState.streak;
+
+            // Quests
+            const quests = [
+                { title: 'นักอ่านประจำวัน', desc: 'เรียนจบบทเรียนอย่างน้อย 1 บท', done: appState.dailyQuests.lessonDone, xp: 30, action: () => navigate('lessons') },
+                { title: 'นักทดสอบความจำ', desc: 'ทำแบบทดสอบ Active Recall 1 ชุด', done: appState.dailyQuests.quizDone, xp: 40, action: () => navigate('quiz') },
+                { title: 'ทบทวนสม่ำเสมอ', desc: `ทบทวน Flashcards ครบ 3 ใบ (${Math.min(3, appState.dailyQuests.cardsReviewed)}/3)`, done: appState.dailyQuests.cardsReviewed >= 3, xp: 25, action: () => navigate('flashcards') }
+            ];
+
+            document.getElementById('gami-quests-grid').innerHTML = quests.map((q, i) => `
+                <div class="p-5 rounded-2xl border ${q.done ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50' : 'bg-slate-50 dark:bg-slate-700/40 border-slate-200 dark:border-slate-600'} flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">+${q.xp} XP</span>
+                            ${q.done ? '<i class="ph-fill ph-check-circle text-emerald-500 text-xl"></i>' : '<i class="ph ph-clock text-slate-400 text-xl"></i>'}
+                        </div>
+                        <h4 class="font-bold text-sm mb-1">${q.title}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">${q.desc}</p>
+                    </div>
+                    ${q.done 
+                        ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">สำเร็จภารกิจแล้ว</span>' 
+                        : `<button onclick="navigate('${i === 0 ? 'lessons' : i === 1 ? 'quiz' : 'flashcards'}')" class="w-full py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition">ไปทำภารกิจ</button>`}
+                </div>
+            `).join('');
+
+            // Badges
+            let unlockedCount = 0;
+            document.getElementById('gami-badges-grid').innerHTML = BADGES_DEFINITIONS.map(b => {
+                const unlocked = b.condition(appState);
+                if (unlocked) unlockedCount++;
+                return `
+                    <div class="p-4 rounded-2xl border ${unlocked ? 'bg-white dark:bg-slate-800 border-amber-200 dark:border-amber-700/60 shadow-2xs' : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-700/60 opacity-60 grayscale'} flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl ${b.color} flex items-center justify-center text-2xl shrink-0">
+                            <i class="ph-fill ${b.icon}"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-sm">${b.title}</h4>
+                                ${unlocked ? '<i class="ph-fill ph-seal-check text-amber-500 text-base"></i>' : ''}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${b.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('gami-badge-count').textContent = `ปลดล็อกแล้ว ${unlockedCount}/${BADGES_DEFINITIONS.length}`;
+        }
+
+        // ==========================================
+        // 10. DOCS CLIPBOARD HELPER
+        // ==========================================
+        function copyReadmeToClipboard() {
+            const text = document.getElementById('readme-content').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('คัดลอกเนื้อหาไฟล์ README.md ลงคลิปบอร์ดแล้ว');
+        }
+
+        // ==========================================
+        // 11. MASTER RENDER & BOOTSTRAP
+        // ==========================================
+        function renderAllViews() {
+            updateGlobalUI();
+            if (currentView === 'dashboard') renderDashboard();
+            if (currentView === 'lessons') renderLessons();
+            if (currentView === 'quiz') renderQuizHome();
+            if (currentView === 'flashcards') renderFlashcards();
+            if (currentView === 'analytics') renderAnalytics();
+            if (currentView === 'gamification') renderGamification();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme();
+            navigate('dashboard');
+        });
+    </script>
+</body>
+</html>
